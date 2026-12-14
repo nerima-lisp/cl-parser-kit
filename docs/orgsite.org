@@ -1,0 +1,20 @@
+#+TITLE: cl-parser-kit
+#+DESCRIPTION: A small, practical parser toolkit for Common Lisp — tokenizers, parser combinators, Pratt parsing, structured diagnostics, and AST/CST helpers.
+#+SITE_URL: https://nerima-lisp.github.io/cl-parser-kit/
+#+REPO_URL: https://github.com/nerima-lisp/cl-parser-kit
+
+- [[file:src/index.org][Home]]
+- [[file:src/getting-started.org][Getting Started]]
+- Guide
+  - [[file:src/guide/core-concepts.org][Core Concepts]]
+  - [[file:src/guide/recipes.org][Recipes]]
+  - [[file:src/guide/parsing-patterns.org][Parsing Patterns]]
+  - [[file:src/guide/diagnostics.org][Diagnostics]]
+  - [[file:src/guide/examples.org][Examples]]
+- Reference
+  - [[file:src/reference/api.org][API]]
+  - [[file:src/reference/architecture.org][Architecture]]
+  - [[file:src/reference/compatibility.org][Compatibility]]
+- Project
+  - [[file:src/project/development.org][Development]]
+  - [[file:src/project/roadmap.org][Roadmap]]

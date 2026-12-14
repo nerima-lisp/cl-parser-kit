@@ -1,13 +1,8 @@
-# Recipes
+#+TITLE: Recipes
+A worked tour of every parser construction style the library offers, from custom lexical rules through Pratt tables to operator chains. Start with [[file:../getting-started.org][Getting Started]] if you have not tokenized anything yet, and see [[file:diagnostics.org][Diagnostics]] for rendering failures.
 
-A worked tour of every parser construction style the library offers, from
-custom lexical rules through Pratt tables to operator chains. Start with
-[Getting Started](../getting-started.md) if you have not tokenized anything
-yet, and see [Diagnostics](diagnostics.md) for rendering failures.
-
-## Strings, comments, and DSL-style identifier boundaries
-
-```lisp
+* Strings, comments, and DSL-style identifier boundaries
+#+begin_src lisp
 (let* ((identifier-char-p
          (lambda (char)
            (or (alpha-char-p char)
@@ -31,17 +26,12 @@ yet, and see [Diagnostics](diagnostics.md) for rendering failures.
    "if $value /* note */ \"ok\" ; trailing comment
 if?"
    tokenizer))
-```
+#+end_src
 
-The lexical helpers are intentionally customizable. If your language allows
-identifier sigils or suffix markers such as `$value` or `tail?`, use
-`make-identifier-rule` with custom `:start-predicate` / `:continue-predicate`,
-and pass the same boundary logic into `make-keyword-rule` so reserved words
-do not match inside those identifiers.
+The lexical helpers are intentionally customizable. If your language allows identifier sigils or suffix markers such as =$value= or =tail?=, use =make-identifier-rule= with custom =:start-predicate= / =:continue-predicate=, and pass the same boundary logic into =make-keyword-rule= so reserved words do not match inside those identifiers.
 
-## Pratt parsing
-
-```lisp
+* Pratt parsing
+#+begin_src lisp
 (let* ((table (cl-parser-kit:make-pratt-table))
        (tokens (vector (cl-parser-kit:make-token :type :number :text "1" :value 1)
                        (cl-parser-kit:make-token :type :plus :text "+")
@@ -63,21 +53,16 @@ do not match inside those identifiers.
      (declare (ignore op stream table))
      (values t (list :fact left) next nil)))
   (cl-parser-kit:parse-pratt-all tokens table))
-```
+#+end_src
 
-Use `:position` when the expression begins later in an existing token
-stream, and `:min-binding-power` when a caller needs Pratt parsing to stop
-before lower-precedence operators.
+Use =:position= when the expression begins later in an existing token stream, and =:min-binding-power= when a caller needs Pratt parsing to stop before lower-precedence operators.
 
-The source-oriented Pratt entry point, `parse-pratt-source`, accepts the
-same keywords after tokenization.
+The source-oriented Pratt entry point, =parse-pratt-source=, accepts the same keywords after tokenization.
 
-## Seq helpers for delimited grammars
+* Seq helpers for delimited grammars
+For small delimited grammars, the seq helpers remove most of the parser loop boilerplate:
 
-For small delimited grammars, the seq helpers remove most of the parser
-loop boilerplate:
-
-```lisp
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-keyword-rule :let "let")
@@ -98,14 +83,11 @@ loop boilerplate:
                  (cl-parser-kit:literal ";" :type :semicolon))
                 (cl-parser-kit:end-of-input))))
   (cl-parser-kit:parse-source parser "let (answer, result);" tokenizer))
-```
+#+end_src
 
-If you want parser results to contain raw strings and values instead of
-token objects, combine `terminated-by` with the projection helpers. Swap
-`delimited-sep-by` for `delimited-sep-end-by` when a trailing separator like
-`(answer, result,)` should still parse:
+If you want parser results to contain raw strings and values instead of token objects, combine =terminated-by= with the projection helpers. Swap =delimited-sep-by= for =delimited-sep-end-by= when a trailing separator like =(answer, result,)= should still parse:
 
-```lisp
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :lparen "(")
@@ -148,37 +130,26 @@ token objects, combine `terminated-by` with the projection helpers. Swap
                                            :text "42"
                                            :value 42)
                  (cl-parser-kit:make-token :type :semicolon :text ";")))))
-```
+#+end_src
 
 The seq helpers differ in where they commit failure:
 
-- `preceded-by` returns only the inner parser value, but any committed
-  failure from the prefix or inner parser is propagated as-is.
-- `terminated-by` returns only the main parser value; once that main parser
-  has consumed input, a missing suffix remains a hard failure instead of
-  being silently ignored.
-- `between` is the same contract applied to open/body/close delimiters, so
-  a missing close delimiter stays committed after the body has started.
-- `sep-by` / `delimited-sep-by` stop before a separator that does not match,
-  but reject a trailing separator because the following item parser has
-  already become mandatory.
-- `sep-end-by` / `delimited-sep-end-by` keep the same committed-item
-  contract, yet recover from a final separator when the next item parser
-  fails without consuming input.
+- =preceded-by= returns only the inner parser value, but any committed failure from the prefix or inner parser is propagated as-is.
+- =terminated-by= returns only the main parser value; once that main parser has consumed input, a missing suffix remains a hard failure instead of being silently ignored.
+- =between= is the same contract applied to open/body/close delimiters, so a missing close delimiter stays committed after the body has started.
+- =sep-by= / =delimited-sep-by= stop before a separator that does not match, but reject a trailing separator because the following item parser has already become mandatory.
+- =sep-end-by= / =delimited-sep-end-by= keep the same committed-item contract, yet recover from a final separator when the next item parser fails without consuming input.
 
-Pratt handlers use the same success/failure contract as the rest of the
-parser:
+Pratt handlers use the same success/failure contract as the rest of the parser:
 
-- prefix/postfix handlers return `(values t value next nil)` on success
-- infix handlers return `(values t value next nil)` on success
-- handlers may return `(values nil nil next failure)` for domain-specific
-  validation failures
-## Working directly with tokens
+- prefix/postfix handlers return =(values t value next nil)= on success
+- infix handlers return =(values t value next nil)= on success
+- handlers may return =(values nil nil next failure)= for domain-specific validation failures
 
-If your pipeline already has tokens, use `parse-tokens` or `parse-all`
-directly:
+* Working directly with tokens
+If your pipeline already has tokens, use =parse-tokens= or =parse-all= directly:
 
-```lisp
+#+begin_src lisp
 (let* ((tokens (vector (cl-parser-kit:make-token :type :identifier :text "answer")
                        (cl-parser-kit:make-token :type :equals :text "=")
                        (cl-parser-kit:make-token :type :number :text "42" :value 42)))
@@ -187,12 +158,11 @@ directly:
                 (cl-parser-kit:type-token :equals)
                 (cl-parser-kit:type-token :number))))
   (cl-parser-kit:parse-tokens parser tokens))
-```
+#+end_src
 
-For custom token contracts and manual cursor inspection, combine
-`satisfies-token` with `peek-token`, `next-token`, and `eof-token-p`:
+For custom token contracts and manual cursor inspection, combine =satisfies-token= with =peek-token=, =next-token=, and =eof-token-p=:
 
-```lisp
+#+begin_src lisp
 (let* ((tokens (vector (cl-parser-kit:make-token :type :identifier :text "answer")
                        (cl-parser-kit:make-token :type :equals :text "=")
                        (cl-parser-kit:make-token :type :number :text "42" :value 42)))
@@ -218,14 +188,11 @@ For custom token contracts and manual cursor inspection, combine
           :parse (multiple-value-list
                   (cl-parser-kit:parse-tokens parser tokens))
           :eof-after (cl-parser-kit:eof-token-p tokens (length tokens)))))
-```
+#+end_src
 
-If those tokens come from an external lexer, diagnostics can still recover
-line/column locations and source excerpts without `token-span` as long as
-each token carries `token-start`, `token-end`, and `(:source <string>)` in
-`token-metadata`:
+If those tokens come from an external lexer, diagnostics can still recover line/column locations and source excerpts without =token-span= as long as each token carries =token-start=, =token-end=, and =(:source <string>)= in =token-metadata=:
 
-```lisp
+#+begin_src lisp
 (let* ((source "answer
 +")
        (tokens (vector (cl-parser-kit:make-token :type :identifier
@@ -245,14 +212,12 @@ each token carries `token-start`, `token-end`, and `(:source <string>)` in
     (if ok
         :ok
         (cl-parser-kit:parse-failure->string failure))))
-```
+#+end_src
 
-## Lowering into a CST
+* Lowering into a CST
+When downstream tooling needs a stable tree shape, lower parsed output into a small CST:
 
-When downstream tooling needs a stable tree shape, lower parsed output into
-a small CST:
-
-```lisp
+#+begin_src lisp
 (let* ((span (cl-parser-kit:make-span :start 0 :end 3))
        (cst (cl-parser-kit:make-cst-node
              :type :binding
@@ -261,14 +226,12 @@ a small CST:
                               :value "answer"
                               :span span)))))
   (cl-parser-kit:cst-node->sexp cst :include-span t))
-```
+#+end_src
 
-## Lookahead and negative lookahead
+* Lookahead and negative lookahead
+To assert what may or may not come next without consuming extra input, combine =lookahead= and =not-followed-by=:
 
-To assert what may or may not come next without consuming extra input,
-combine `lookahead` and `not-followed-by`:
-
-```lisp
+#+begin_src lisp
 (let* ((tokens (vector (cl-parser-kit:make-token :type :identifier :text "foo")
                        (cl-parser-kit:make-token :type :plus :text "+")))
        (parser (cl-parser-kit:seq
@@ -281,14 +244,12 @@ combine `lookahead` and `not-followed-by`:
                  (cl-parser-kit:type-token :identifier))
                 (cl-parser-kit:type-token :plus))))
   (cl-parser-kit:parse-tokens parser tokens))
-```
+#+end_src
 
-## Naming grammar terms with `label`
+* Naming grammar terms with =label=
+When a grammar term matters more than a raw token type, wrap the parser with =label= so failures report that domain term instead:
 
-When a grammar term matters more than a raw token type, wrap the parser
-with `label` so failures report that domain term instead:
-
-```lisp
+#+begin_src lisp
 (let ((failure
         (multiple-value-bind (ok value next failure)
             (cl-parser-kit:parse-tokens
@@ -315,14 +276,12 @@ with `label` so failures report that domain term instead:
         (cl-parser-kit:parse-failure-committed-p failure)
         (cl-parser-kit:token-type
          (cl-parser-kit:parse-failure-actual failure))))
-```
+#+end_src
 
-## Operand/operator chains with `chainl1` / `chainr1`
+* Operand/operator chains with =chainl1= / =chainr1=
+When a grammar is just a repeated operand/operator pair, =chainl1= and =chainr1= encode associativity directly without hand-written parser loops:
 
-When a grammar is just a repeated operand/operator pair, `chainl1` and
-`chainr1` encode associativity directly without hand-written parser loops:
-
-```lisp
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :minus "-")
@@ -348,8 +307,6 @@ When a grammar is just a repeated operand/operator pair, `chainl1` and
              (expt left right))))))
   (list (cl-parser-kit:parse-source subtract-parser "10 - 3 - 2" tokenizer)
         (cl-parser-kit:parse-source power-parser "2 ^ 3 ^ 2" tokenizer)))
-```
+#+end_src
 
-`operator-parser` is the thin wrapper for the common "match a token, ignore
-its payload, return a binary combiner" pattern that shows up around
-`chainl1` and `chainr1`.
+=operator-parser= is the thin wrapper for the common "match a token, ignore its payload, return a binary combiner" pattern that shows up around =chainl1= and =chainr1=.

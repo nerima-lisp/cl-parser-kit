@@ -147,8 +147,8 @@
                        (uiop:run-program
                         (list "perl"
                               "-ne"
-                              "if (/^```/) { $in = !$in; next } next if $in; while (/`([^`]+)`/g) { print lc($1), qq(\\n) }"
-                              (namestring (parser-project-file-path "docs/src/reference/api.md")))
+                              "if (/^\\s*#\\+(?:begin|end)_(?:src|example|export)/) { $in = !$in; next } next if $in; while (/(?<![\\w=])=([^=\\s](?:[^=]*[^=\\s])?)=(?![\\w=])|(?<![\\w~])~([^~\\s](?:[^~]*[^~\\s])?)~(?![\\w~])/g) { print lc(defined $1 ? $1 : $2), qq(\\n) }"
+                              (namestring (parser-project-file-path "docs/src/reference/api.org")))
                         :output :string)
                        :separator '(#\Newline))))
          (exported

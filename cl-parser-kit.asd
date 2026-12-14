@@ -14,7 +14,7 @@
   :homepage "https://github.com/nerima-lisp/cl-parser-kit"
   :bug-tracker "https://github.com/nerima-lisp/cl-parser-kit/issues"
   :source-control (:git "https://github.com/nerima-lisp/cl-parser-kit.git")
-  ;; DEPENDENCY_POLICY.md places this package at L1 (general-purpose
+  ;; DEPENDENCY_POLICY.org places this package at L1 (general-purpose
   ;; utility): the runtime system depends on nothing outside the standard.
   ;; cl-weave and cl-prolog-kit are test-only and belong to cl-parser-kit/test.
   :depends-on ()

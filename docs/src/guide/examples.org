@@ -1,154 +1,91 @@
-# Examples
+#+TITLE: Examples
+This repository includes small, focused examples instead of one large tutorial. Each file demonstrates a different layer of =cl-parser-kit=.
 
-This repository includes small, focused examples instead of one large
-tutorial. Each file demonstrates a different layer of `cl-parser-kit`.
-
-For the exported API grouped by concern, see [API Reference](../reference/api.md).
-For the layer model and dependencies, see [Architecture](../reference/architecture.md).
-For the recommended parser construction and upgrade rules, see
-[Parsing Patterns](parsing-patterns.md).
+For the exported API grouped by concern, see [[file:../reference/api.org][API Reference]]. For the layer model and dependencies, see [[file:../reference/architecture.org][Architecture]]. For the recommended parser construction and upgrade rules, see [[file:parsing-patterns.org][Parsing Patterns]].
 
 To execute the shipped examples as a raw-checkout regression pass, run:
 
-```sh
+#+begin_src sh
 sbcl --script scripts/run-examples.lisp
-```
+#+end_src
 
-## Example Index
+* Example Index
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/tokenizer-example.lisp][examples/tokenizer-example.lisp]]
+  - Shows how to build a tokenizer, inspect token output from raw text, and customize strings, comments, and identifier boundaries for small DSLs.
+  - Best starting point when you only need lexical analysis.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/combinator-example.lisp][examples/combinator-example.lisp]]
+  - Shows a grouped binding parser built from combinators.
+  - Best starting point when you want to parse token streams with =seq=, =sep-by1=, =between=, =opt=, and =end-of-input=.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/operator-chain-example.lisp][examples/operator-chain-example.lisp]]
+  - Shows how =chainl1= and =chainr1= encode associativity for repeated operand/operator grammars.
+  - Best starting point when operator precedence is simple enough that a full Pratt table would be overkill.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/sequence-helper-example.lisp][examples/sequence-helper-example.lisp]]
+  - Shows how =terminated-by=, =delimited-sep-by=, =delimited-sep-end-by=, and the token projection helpers return strings and values instead of raw token objects.
+  - Best starting point when delimiters are syntax-only and downstream code wants projected payloads.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-stream-example.lisp][examples/token-stream-example.lisp]]
+  - Shows how to keep tokenization separate from parsing and how =parse-all= reports a trailing token with a rendered diagnostic.
+  - Best starting point when another phase already produced the token vector.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-navigation-example.lisp][examples/token-navigation-example.lisp]]
+  - Shows how =satisfies-token= expresses a custom token predicate and how =peek-token=, =next-token=, and =eof-token-p= inspect a token stream cursor directly.
+  - Best starting point when another phase already produced tokens and you need a small amount of manual stream control.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/external-token-diagnostic-example.lisp][examples/external-token-diagnostic-example.lisp]]
+  - Shows how external token streams can omit =token-span= and still render line/column diagnostics when each token carries =token-start=, =token-end=, and =(:source <string>)= in =token-metadata=.
+  - Best starting point when another lexer already produced tokens and you need source excerpts without rebuilding spans up front.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/failure-shaping-example.lisp][examples/failure-shaping-example.lisp]]
+  - Shows how =label= and =parse-failure-*= expose a committed failure as stable programmatic data.
+  - Best starting point when callers need to branch on parse errors instead of only rendering diagnostics.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/expression-parser.lisp][examples/expression-parser.lisp]]
+  - Shows a compact Pratt parser setup for expression precedence with =parse-pratt-all=, including postfix operators.
+  - Best starting point when infix, prefix, and postfix precedence matter.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/operator-precedence-example.lisp][examples/operator-precedence-example.lisp]]
+  - Shows the combinator-layer =make-expression-parser=: an operator table (highest precedence first) with prefix =-=, then =*=, then =+=.
+  - Best starting point when operands and operators are arbitrary parsers rather than single tokens keyed by type.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/json-parser-example.lisp][examples/json-parser-example.lisp]]
+  - A complete recursive JSON parser: escaped strings, signed/exponent numbers, keyword and literal rules, and a self-referential grammar via =defparser=, decoding objects to alists and arrays to lists.
+  - Best starting point for a real-world, recursively nested grammar spanning the whole tokenize-then-parse stack.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/error-recovery-example.lisp][examples/error-recovery-example.lisp]]
+  - Panic-mode error recovery with =recover= + =skip-until=, driven by =many-till=, so one parse reports every malformed statement instead of aborting at the first; reads the collected diagnostics from =run-parser='s fourth value.
+  - Best starting point for multi-error reporting (linters, IDEs) where the parse must continue past mistakes.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/csv-parser-example.lisp][examples/csv-parser-example.lisp]]
+  - A line-oriented CSV parser keeping the newline as a real token: rows via =sep-end-by= (optional trailing newline), fields via =sep-by1=, and quoted fields that may contain commas.
+  - Best starting point for a delimiter-and-line structured format where newlines are significant.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/diagnostic-example.lisp][examples/diagnostic-example.lisp]]
+  - Shows how a Pratt parse failure turns into a structured, multiline diagnostic string with source excerpts via =parse-pratt-source=, and how to build a manual diagnostic with notes and fix-its.
+  - Best starting point when you need user-facing parse errors instead of only success-path AST values.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/mini-language-parser.lisp][examples/mini-language-parser.lisp]]
+  - Shows a slightly more complete parser shape for a toy language.
+  - Best starting point when you want to combine tokenization and parsing in one workflow.
+- [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/cst-example.lisp][examples/cst-example.lisp]]
+  - Shows how to lower parsed tokens into a simple CST and inspect it with =cst-node->sexp=.
+  - Best starting point when you need explicit tree output for downstream tooling or tests.
 
-- [`examples/tokenizer-example.lisp`][tokenizer-example]
-    - Shows how to build a tokenizer, inspect token output from raw text,
-      and customize strings, comments, and identifier boundaries for small
-      DSLs.
-    - Best starting point when you only need lexical analysis.
-- [`examples/combinator-example.lisp`][combinator-example]
-    - Shows a grouped binding parser built from combinators.
-    - Best starting point when you want to parse token streams with `seq`,
-      `sep-by1`, `between`, `opt`, and `end-of-input`.
-- [`examples/operator-chain-example.lisp`][operator-chain-example]
-    - Shows how `chainl1` and `chainr1` encode associativity for repeated
-      operand/operator grammars.
-    - Best starting point when operator precedence is simple enough that a
-      full Pratt table would be overkill.
-- [`examples/sequence-helper-example.lisp`][sequence-helper-example]
-    - Shows how `terminated-by`, `delimited-sep-by`, `delimited-sep-end-by`,
-      and the token projection helpers return strings and values instead of
-      raw token objects.
-    - Best starting point when delimiters are syntax-only and downstream
-      code wants projected payloads.
-- [`examples/token-stream-example.lisp`][token-stream-example]
-    - Shows how to keep tokenization separate from parsing and how
-      `parse-all` reports a trailing token with a rendered diagnostic.
-    - Best starting point when another phase already produced the token
-      vector.
-- [`examples/token-navigation-example.lisp`][token-navigation-example]
-    - Shows how `satisfies-token` expresses a custom token predicate and how
-      `peek-token`, `next-token`, and `eof-token-p` inspect a token stream
-      cursor directly.
-    - Best starting point when another phase already produced tokens and
-      you need a small amount of manual stream control.
-- [`examples/external-token-diagnostic-example.lisp`][external-token-diagnostic-example]
-    - Shows how external token streams can omit `token-span` and still
-      render line/column diagnostics when each token carries `token-start`,
-      `token-end`, and `(:source <string>)` in `token-metadata`.
-    - Best starting point when another lexer already produced tokens and
-      you need source excerpts without rebuilding spans up front.
-- [`examples/failure-shaping-example.lisp`][failure-shaping-example]
-    - Shows how `label` and `parse-failure-*` expose a committed failure as
-      stable programmatic data.
-    - Best starting point when callers need to branch on parse errors
-      instead of only rendering diagnostics.
-- [`examples/expression-parser.lisp`][expression-parser]
-    - Shows a compact Pratt parser setup for expression precedence with
-      `parse-pratt-all`, including postfix operators.
-    - Best starting point when infix, prefix, and postfix precedence
-      matter.
-- [`examples/operator-precedence-example.lisp`][operator-precedence-example]
-    - Shows the combinator-layer `make-expression-parser`: an operator
-      table (highest precedence first) with prefix `-`, then `*`, then `+`.
-    - Best starting point when operands and operators are arbitrary parsers
-      rather than single tokens keyed by type.
-- [`examples/json-parser-example.lisp`][json-parser-example]
-    - A complete recursive JSON parser: escaped strings, signed/exponent
-      numbers, keyword and literal rules, and a self-referential grammar
-      via `defparser`, decoding objects to alists and arrays to lists.
-    - Best starting point for a real-world, recursively nested grammar
-      spanning the whole tokenize-then-parse stack.
-- [`examples/error-recovery-example.lisp`][error-recovery-example]
-    - Panic-mode error recovery with `recover` + `skip-until`, driven by
-      `many-till`, so one parse reports every malformed statement instead
-      of aborting at the first; reads the collected diagnostics from
-      `run-parser`'s fourth value.
-    - Best starting point for multi-error reporting (linters, IDEs) where
-      the parse must continue past mistakes.
-- [`examples/csv-parser-example.lisp`][csv-parser-example]
-    - A line-oriented CSV parser keeping the newline as a real token: rows
-      via `sep-end-by` (optional trailing newline), fields via `sep-by1`,
-      and quoted fields that may contain commas.
-    - Best starting point for a delimiter-and-line structured format where
-      newlines are significant.
-- [`examples/diagnostic-example.lisp`][diagnostic-example]
-    - Shows how a Pratt parse failure turns into a structured, multiline
-      diagnostic string with source excerpts via `parse-pratt-source`, and
-      how to build a manual diagnostic with notes and fix-its.
-    - Best starting point when you need user-facing parse errors instead of
-      only success-path AST values.
-- [`examples/mini-language-parser.lisp`][mini-language-parser]
-    - Shows a slightly more complete parser shape for a toy language.
-    - Best starting point when you want to combine tokenization and parsing
-      in one workflow.
-- [`examples/cst-example.lisp`][cst-example]
-    - Shows how to lower parsed tokens into a simple CST and inspect it
-      with `cst-node->sexp`.
-    - Best starting point when you need explicit tree output for
-      downstream tooling or tests.
+* Recommended Reading Order
+1. Start with [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/tokenizer-example.lisp][examples/tokenizer-example.lisp]] to understand how tokens are produced.
+2. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/combinator-example.lisp][examples/combinator-example.lisp]] to see token parsers composed from primitives and practical sequence helpers.
+3. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/sequence-helper-example.lisp][examples/sequence-helper-example.lisp]] to see how delimiter-heavy grammars can project strings and values directly, including optional trailing separators.
+4. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/operator-chain-example.lisp][examples/operator-chain-example.lisp]] to see how left- and right-associative operator chains stay declarative.
+5. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-stream-example.lisp][examples/token-stream-example.lisp]] to see direct =parse-all= usage on a pre-tokenized vector.
+6. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-navigation-example.lisp][examples/token-navigation-example.lisp]] to see custom token predicates and stream cursor inspection helpers.
+7. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/external-token-diagnostic-example.lisp][examples/external-token-diagnostic-example.lisp]] to see the minimum metadata contract for external token diagnostics.
+8. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/failure-shaping-example.lisp][examples/failure-shaping-example.lisp]] to see how committed failures can be shaped into stable machine-readable data.
+9. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/expression-parser.lisp][examples/expression-parser.lisp]] to see how Pratt parsing fits expression grammars.
+10. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/diagnostic-example.lisp][examples/diagnostic-example.lisp]] to see how Pratt failures become user-facing diagnostics.
+11. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/mini-language-parser.lisp][examples/mini-language-parser.lisp]] to see the pieces combined into a larger parser shape.
+12. Read [[https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/cst-example.lisp][examples/cst-example.lisp]] to see a concrete syntax tree shape and stable inspection output.
 
-## Recommended Reading Order
-
-1. Start with [`examples/tokenizer-example.lisp`][tokenizer-example] to
-   understand how tokens are produced.
-2. Read [`examples/combinator-example.lisp`][combinator-example] to see
-   token parsers composed from primitives and practical sequence helpers.
-3. Read [`examples/sequence-helper-example.lisp`][sequence-helper-example]
-   to see how delimiter-heavy grammars can project strings and values
-   directly, including optional trailing separators.
-4. Read [`examples/operator-chain-example.lisp`][operator-chain-example]
-   to see how left- and right-associative operator chains stay
-   declarative.
-5. Read [`examples/token-stream-example.lisp`][token-stream-example] to see
-   direct `parse-all` usage on a pre-tokenized vector.
-6. Read [`examples/token-navigation-example.lisp`][token-navigation-example]
-   to see custom token predicates and stream cursor inspection helpers.
-7. Read [`examples/external-token-diagnostic-example.lisp`][external-token-diagnostic-example]
-   to see the minimum metadata contract for external token diagnostics.
-8. Read [`examples/failure-shaping-example.lisp`][failure-shaping-example]
-   to see how committed failures can be shaped into stable
-   machine-readable data.
-9. Read [`examples/expression-parser.lisp`][expression-parser] to see how
-   Pratt parsing fits expression grammars.
-10. Read [`examples/diagnostic-example.lisp`][diagnostic-example] to see
-    how Pratt failures become user-facing diagnostics.
-11. Read [`examples/mini-language-parser.lisp`][mini-language-parser] to
-    see the pieces combined into a larger parser shape.
-12. Read [`examples/cst-example.lisp`][cst-example] to see a concrete
-    syntax tree shape and stable inspection output.
-
-## Minimal Workflows
-
-### Tokenize Source
-
-```lisp
+* Minimal Workflows
+** Tokenize Source
+#+begin_src lisp
 (let ((tokenizer (cl-parser-kit:make-tokenizer
                   :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                (cl-parser-kit:make-literal-rule :plus "+")
                                (cl-parser-kit:make-number-rule)
                                (cl-parser-kit:make-identifier-rule)))))
   (cl-parser-kit:tokenize-string "sum + 42" tokenizer))
-```
+#+end_src
 
-### Tokenize DSL-Flavored Source
-
-```lisp
+** Tokenize DSL-Flavored Source
+#+begin_src lisp
 (let* ((identifier-char-p
          (lambda (char)
            (or (alpha-char-p char)
@@ -172,11 +109,10 @@ sbcl --script scripts/run-examples.lisp
    "if $value /* note */ \"ok\" ; trailing comment
 if?"
    tokenizer))
-```
+#+end_src
 
-### Parse a Token Stream
-
-```lisp
+** Parse a Token Stream
+#+begin_src lisp
 (cl-parser-kit:parse-tokens
  (cl-parser-kit:seq
   (cl-parser-kit:label
@@ -188,11 +124,10 @@ if?"
  (vector (cl-parser-kit:make-token :type :identifier :text "answer")
          (cl-parser-kit:make-token :type :equals :text "=")
          (cl-parser-kit:make-token :type :number :text "42" :value 42)))
-```
+#+end_src
 
-### Shape Failure Expectations
-
-```lisp
+** Shape Failure Expectations
+#+begin_src lisp
 (let ((failure
         (multiple-value-bind (ok value next failure)
             (cl-parser-kit:parse-tokens
@@ -218,11 +153,10 @@ if?"
         (cl-parser-kit:parse-failure-expected failure)
         (cl-parser-kit:parse-failure-committed-p failure)
         (cl-parser-kit:token-type (cl-parser-kit:parse-failure-actual failure))))
-```
+#+end_src
 
-### Parse Left- And Right-Associative Operator Chains
-
-```lisp
+** Parse Left- And Right-Associative Operator Chains
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :minus "-")
@@ -248,11 +182,10 @@ if?"
              (expt left right))))))
   (list (cl-parser-kit:parse-source subtract-parser "10 - 3 - 2" tokenizer)
         (cl-parser-kit:parse-source power-parser "2 ^ 3 ^ 2" tokenizer)))
-```
+#+end_src
 
-### Project Token Text And Values
-
-```lisp
+** Project Token Text And Values
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :lparen "(")
@@ -290,11 +223,10 @@ if?"
                                            :text "42"
                                            :value 42)
                  (cl-parser-kit:make-token :type :semicolon :text ";")))))
-```
+#+end_src
 
-### Accept An Optional Trailing Separator
-
-```lisp
+** Accept An Optional Trailing Separator
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :lparen "(")
@@ -309,15 +241,12 @@ if?"
           (cl-parser-kit:literal ")" :type :rparen))))
   (list (cl-parser-kit:parse-source parser "(answer, result)" tokenizer)
         (cl-parser-kit:parse-source parser "(answer, result,)" tokenizer)))
-```
+#+end_src
 
-Use `delimited-sep-by` when the separator must always be followed by
-another item, and `delimited-sep-end-by` when a final separator is part of
-the grammar.
+Use =delimited-sep-by= when the separator must always be followed by another item, and =delimited-sep-end-by= when a final separator is part of the grammar.
 
-### Render A Failure From External Tokens
-
-```lisp
+** Render A Failure From External Tokens
+#+begin_src lisp
 (let* ((source "answer
 +")
        (tokens (vector (cl-parser-kit:make-token :type :identifier
@@ -337,11 +266,10 @@ the grammar.
     (if ok
         :ok
         (cl-parser-kit:parse-failure->string failure))))
-```
+#+end_src
 
-### Parse Source End-to-End
-
-```lisp
+** Parse Source End-to-End
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-keyword-rule :let "let")
@@ -361,11 +289,10 @@ the grammar.
                 (cl-parser-kit:opt (cl-parser-kit:literal ";" :type :semicolon))
                 (cl-parser-kit:end-of-input))))
   (cl-parser-kit:parse-source parser "let (answer, result, total);" tokenizer))
-```
+#+end_src
 
-### Render A Parse Failure
-
-```lisp
+** Render A Parse Failure
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :plus "+")
@@ -387,11 +314,10 @@ the grammar.
     (if ok
         value
         (cl-parser-kit:parse-failure->string failure))))
-```
+#+end_src
 
-### Build A Manual Diagnostic
-
-```lisp
+** Build A Manual Diagnostic
+#+begin_src lisp
 (cl-parser-kit:diagnostic->string
  (cl-parser-kit:error-diagnostic
   "bad token"
@@ -407,11 +333,10 @@ the grammar.
   :fixes (list (cl-parser-kit:make-fix-it
                 :span (cl-parser-kit:make-span :start 0 :end 1)
                 :replacement "x"))))
-```
+#+end_src
 
-### Build And Inspect A CST
-
-```lisp
+** Build And Inspect A CST
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-keyword-rule :let "let")
@@ -437,21 +362,4 @@ the grammar.
                                   (cl-parser-kit:make-cst-node :type :number :value "42")
                                   (cl-parser-kit:make-cst-node :type :punctuation :value ";")))))
         (cl-parser-kit:cst-node->sexp cst)))))
-```
-
-[tokenizer-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/tokenizer-example.lisp
-[combinator-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/combinator-example.lisp
-[operator-chain-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/operator-chain-example.lisp
-[sequence-helper-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/sequence-helper-example.lisp
-[token-stream-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-stream-example.lisp
-[token-navigation-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/token-navigation-example.lisp
-[external-token-diagnostic-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/external-token-diagnostic-example.lisp
-[failure-shaping-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/failure-shaping-example.lisp
-[expression-parser]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/expression-parser.lisp
-[operator-precedence-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/operator-precedence-example.lisp
-[json-parser-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/json-parser-example.lisp
-[error-recovery-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/error-recovery-example.lisp
-[csv-parser-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/csv-parser-example.lisp
-[diagnostic-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/diagnostic-example.lisp
-[mini-language-parser]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/mini-language-parser.lisp
-[cst-example]: https://github.com/nerima-lisp/cl-parser-kit/blob/main/examples/cst-example.lisp
+#+end_src

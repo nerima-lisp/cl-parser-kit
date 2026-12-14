@@ -1,4 +1,4 @@
-;;;; Test entry point. PACKAGE_STANDARD.md puts this at the repository root so
+;;;; Test entry point. PACKAGE_STANDARD.org puts this at the repository root so
 ;;;; that `sbcl --script run-tests.lisp` works from a raw checkout without
 ;;;; knowing where the helper scripts live; the shared loader stays in
 ;;;; scripts/bootstrap.lisp, which is also used by run-coverage.lisp and

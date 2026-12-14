@@ -1,11 +1,8 @@
-# Diagnostics
+#+TITLE: Diagnostics
+How a parse failure becomes something a user can read, and how to build a diagnostic by hand when the parser is not the one reporting the problem.
 
-How a parse failure becomes something a user can read, and how to build a
-diagnostic by hand when the parser is not the one reporting the problem.
-
-## Failure rendering with source excerpts
-
-```lisp
+* Failure rendering with source excerpts
+#+begin_src lisp
 (let* ((tokenizer (cl-parser-kit:make-tokenizer
                    :rules (list (cl-parser-kit:make-whitespace-rule :skip-p t)
                                 (cl-parser-kit:make-literal-rule :plus "+")
@@ -27,13 +24,12 @@ diagnostic by hand when the parser is not the one reporting the problem.
     (if ok
         value
         (cl-parser-kit:parse-failure->string failure))))
-```
-## Building diagnostics directly
+#+end_src
 
-When callers need to construct a user-facing diagnostic directly, the
-public API also supports notes and fix-its:
+* Building diagnostics directly
+When callers need to construct a user-facing diagnostic directly, the public API also supports notes and fix-its:
 
-```lisp
+#+begin_src lisp
 (cl-parser-kit:diagnostic->string
  (cl-parser-kit:error-diagnostic
   "bad token"
@@ -49,4 +45,4 @@ public API also supports notes and fix-its:
   :fixes (list (cl-parser-kit:make-fix-it
                 :span (cl-parser-kit:make-span :start 0 :end 1)
                 :replacement "x"))))
-```
+#+end_src

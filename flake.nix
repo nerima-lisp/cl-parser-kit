@@ -8,11 +8,11 @@
 
     # The org flake preset. Everything this file used to spell out by hand --
     # the `:version` extraction out of the .asd, `forAllSystems`, the treefmt
-    # eval wired to both `formatter` and `checks.formatting`, the mkdocs
+    # eval wired to both `formatter` and `checks.formatting`, the orgsite
     # package plus its check, the run-tests.lisp gate, the source filter, the
     # `apps.test`/`apps.default` pair, the devShell and the overlay -- is the
     # single `mkPackageFlake` call below, so none of it can drift from the
-    # other 20 repositories. PACKAGE_STANDARD.md's "flake.nix の書き方"
+    # other 20 repositories. PACKAGE_STANDARD.org's "flake.nix の書き方"
     # mandates exactly this shape.
     #
     # Sibling packages are ALWAYS pinned to a release tag: a bare
@@ -23,7 +23,17 @@
     # one drags in its own nixpkgs, inflating flake.lock and rebuilding the
     # same derivations.
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.5.0";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    # The documentation renderer behind `packages.docs` and `checks.docs`.
+    # Pinned to a release tag like every sibling input; `cl-nix-forge` follows
+    # this one so the preset's `mkOrgsiteDocs` and this flake build the site
+    # with the same `orgsite`.
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -41,7 +51,7 @@
     # Their own inputs are collapsed onto this flake's wherever the name
     # exists upstream, which is what keeps taking them as flakes from
     # inflating this lock. cl-weave's `cl-nix-forge` is deliberately NOT
-    # followed: it pins v0.3.0, and forcing v0.4.0 on it would build the
+    # followed: it pins v0.3.0, and forcing v0.8.0 on it would build the
     # released cl-weave with a preset it was never released against.
     cl-weave = {
       url = "github:nerima-lisp/cl-weave/v1.3.0";
@@ -67,7 +77,7 @@
 
     # treefmt drives `nix fmt` and the `checks.formatting` gate. Scope is Nix
     # only: nixfmt (RFC-style) is a zero-footgun, low-diff formatter, whereas
-    # YAML formatters mangle the GitHub Actions `on:` key and Markdown
+    # YAML formatters mangle the GitHub Actions `on:` key, and Org
     # reformatting would churn the whole docs tree. That is also
     # `mkPackageFlake`'s default, so nothing configures it below.
     treefmt-nix = {
@@ -81,6 +91,7 @@
       self,
       nixpkgs,
       cl-nix-forge,
+      orgsite,
       cl-weave,
       cl-prolog-kit,
       paredit-cli,
@@ -94,7 +105,7 @@
       # -- comes from this one list, so leaving aarch64-darwin out takes `nix
       # build` and `nix develop` off the development machine as well. That trade
       # was made on 2026-08-01 and reverted on 2026-08-02; aarch64-darwin carries
-      # no CI gate, which PACKAGE_STANDARD.md's "systems" section accepts
+      # no CI gate, which PACKAGE_STANDARD.org's "systems" section accepts
       # explicitly. aarch64-linux and x86_64-darwin are nobody's verification and
       # are not declared.
       systems = [
@@ -204,10 +215,10 @@
       # and dropping one does not fail to build, it fails an assertion about a
       # file that is simply absent:
       #
-      #   README.md, docs/src/*.md                t/examples-docs-test.lisp and
+      #   README.org, docs/src/*.org              t/examples-docs-test.lisp and
       #     t/helpers-examples-doc-data.lisp assert that every documented
       #     snippet still appears in the document that documents it, over 12
-      #     named pages under docs/src plus README.md.
+      #     named pages under docs/src plus README.org.
       #   scripts/run-implementation-smoke.sh     t/examples-ops-test.lisp reads
       #     it to assert the smoke script still drives the checked-in entry
       #     points for all five implementations.
@@ -215,7 +226,7 @@
       #     runs it under perl, asserting it exits 124 and kills the whole
       #     process group.
       #   LICENSE                                 `public-doc-links-resolve-test`
-      #     walks every relative Markdown link in README.md and resolves it on
+      #     walks every relative Org link in README.org and resolves it on
       #     disk; README links to LICENSE twice. Omitting it does not merely
       #     lose a file, it turns a green suite red -- which is how this entry
       #     was found rather than guessed.
@@ -226,10 +237,10 @@
       #     command runs it out of the build tree, so it has to be IN that tree.
       #
       # docs/src is named as a directory rather than as 12 paths: the set of
-      # pages is fixed by docs/mkdocs.yml's nav, and a page added there and
+      # pages is fixed by docs/orgsite.org's nav, and a page added there and
       # not here would fail in the suite rather than in the docs build.
       sourceInclude = [
-        ./README.md
+        ./README.org
         ./LICENSE
         ./docs/src
         ./scripts/check-coverage.pl
@@ -250,7 +261,7 @@
       };
 
       # Both are needed to COMPILE AND RUN the suite and nothing else -- the
-      # library itself is dependency-free (DEPENDENCY_POLICY.md L1) -- so they
+      # library itself is dependency-free (DEPENDENCY_POLICY.org L1) -- so they
       # are `lispCheckDependencies` and must not enter `packages.cl-parser-kit`'s
       # closure or the overlay's `pkgs.cl-parser-kit`. They are BUILT
       # DERIVATIONS, never CL_SOURCE_REGISTRY strings: assembling that registry
@@ -290,27 +301,19 @@
       timeoutSeconds = 360;
       killAfterSeconds = 30;
 
-      # docs/mkdocs.yml + docs/src/, built with `--strict` so a broken link or
-      # a page missing from the nav is a build failure. `checks.docs` comes
-      # with it and is the point: without that gate the docs are only built by
-      # the publish workflow, which runs after a merge to main, so such a
-      # break surfaces as a failed deploy rather than as a failed pull
-      # request. Material for MkDocs bundles its assets, so this builds
-      # offline inside the sandbox.
+      # docs/orgsite.org + docs/src/, rendered by orgsite, which fails the
+      # build on a broken link or a page missing from the nav. `checks.docs`
+      # comes with it and is the point: without that gate the docs are only
+      # built by the publish workflow, which runs after a merge to main, so
+      # such a break surfaces as a failed deploy rather than as a failed pull
+      # request.
       #
-      # `root` is the REPOSITORY root and not `./docs`, with an explicit
-      # fileset, because `mkdocsYmlName` is a repo-root-relative path. It used
-      # to be root-rooted for a second reason as well -- docs/src/changelog.md
-      # was a one-line `--8<-- "CHANGELOG.md"` snippet include needing the
-      # top-level file in the tree -- but both files were abolished in the
-      # 2026-08-01 revision and pymdownx.snippets is no longer configured.
+      # `root` is `./docs` because orgsite reads `orgsite.org` and `src/` from
+      # that directory; there is no fileset to narrow any more, and the
+      # top-level `CHANGELOG.md` snippet include this used to need is gone.
       docs = {
-        root = ./.;
-        fileset = lib.fileset.unions [
-          ./docs/mkdocs.yml
-          ./docs/src
-        ];
-        mkdocsYmlName = "docs/mkdocs.yml";
+        root = ./docs;
+        orgsite = orgsite;
       };
 
       # ONE treefmt evaluation drives `nix fmt` and `checks.formatting`, so
@@ -368,7 +371,7 @@
           # sources interpreted.
           package = ctx.package;
 
-          # ADR-0063 in CODING_STANDARD.md sets a coverage FLOOR -- 90%
+          # ADR-0063 in CODING_STANDARD.org sets a coverage FLOOR -- 90%
           # expression, 80% branch, must not decrease -- so this is
           # deliberately NOT `cl.mkCoverageReport`, which builds the same
           # sb-cover report but gates on nothing except its own non-emptiness.

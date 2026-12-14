@@ -185,7 +185,7 @@ which actually loads)."
 (defun load-test-dependency-sources (project-root)
   (%do-test-dependency-systems project-root #'load-system-source-files))
 
-;;; Both systems live in cl-parser-kit.asd (PACKAGE_STANDARD.md: the org does
+;;; Both systems live in cl-parser-kit.asd (PACKAGE_STANDARD.org: the org does
 ;;; not use a separate <pkg>-test.asd), so one LOAD covers the test system too
 ;;; and INCLUDE-TEST-SYSTEM-P now only governs the external test dependencies.
 (defun load-project-asd-definitions (project-root &key (include-test-system-p t))
